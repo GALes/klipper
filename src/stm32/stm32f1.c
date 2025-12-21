@@ -76,6 +76,19 @@ clock_setup(void)
                 | ((div2 - 2) << RCC_CFGR_PLLMULL_Pos));
     }
     cfgr |= RCC_CFGR_PPRE1_DIV2 | RCC_CFGR_PPRE2_DIV2 | RCC_CFGR_ADCPRE_DIV8;
+
+#if CONFIG_USBSERIAL
+    // Configure USB prescaler for 48MHz USB clock
+    #if CONFIG_MACH_STM32F1_CH32
+        // CH32F103: Test with no prescaler (DIV1)
+        // USB clock = PLL clock (should be 48MHz)
+        cfgr |= RCC_CFGR_USBPRE;  // Set bit 22 = 1 (DIV1)
+    #else
+        // STM32F103: Use DIV1.5 prescaler
+        // USB clock = PLL clock / 1.5 (72MHz / 1.5 = 48MHz)
+        cfgr &= ~RCC_CFGR_USBPRE;  // Clear bit 22 = 0 (DIV1.5)
+    #endif
+#endif
     RCC->CFGR = cfgr;
     RCC->CR |= RCC_CR_PLLON;
 
