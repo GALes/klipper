@@ -411,29 +411,20 @@ DECL_CONSTANT_STR("RESERVE_PINS_USB", "PA11,PA12");
 void
 usb_init(void)
 {
-    if (CONFIG_MACH_STM32F1) {
-        // Pull the D+ pin low briefly to signal a new connection
-        gpio_out_setup(GPIO('A', 12), 0);
-        udelay(5000);
-        gpio_in_setup(GPIO('A', 12), 0);
-    }
-
     // Enable USB clock
     enable_pclock(USB_BASE);
-
     // Setup USB packet memory
     btable_configure();
-
     // Enable USB pullup
 #ifdef USB_BCDR_DPPU
     USB->BCDR = USB_BCDR_DPPU;
 #endif
-
-    // Reset usb controller and enable interrupts
-    USB->CNTR = USB_CNTR_FRES;
-    USB->DADDR = 0;
-    USB->CNTR = USB_CNTR_RESETM;
-    USB->ISTR = 0;
+    // Reset usb controller - fixed sequence for CH32F103
+    USB->CNTR = USB_CNTR_FRES;      // Force USB Reset
+    USB->CNTR = 0;                   // Release USB Reset (CRITICAL!)
+    USB->ISTR = 0;                   // Clear all interrupt flags
+    USB->DADDR = 0;                  // Clear device address
+    USB->CNTR = USB_CNTR_RESETM | USB_CNTR_SUSPM | USB_CNTR_WKUPM | USB_CNTR_CTRM;
     armcm_enable_irq(USB_IRQHandler, USBx_IRQn, 1);
 }
 DECL_INIT(usb_init);
